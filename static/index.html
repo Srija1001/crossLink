@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CrossLink Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root{--bg:#02040a;--bg2:#080d18;--bg3:#0f1623;--bg4:#151e2e;--b1:#1a2840;--b2:#243550;--cyan:#00e5ff;--cyan2:#0099bb;--green:#00ff9d;--red:#ff2d55;--orange:#ff8c42;--yellow:#ffe566;--purple:#c084fc;--blue:#60a5fa;--text:#dde6f0;--text2:#6b8aaa;--text3:#2e4460;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:15px;}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,229,255,0.007) 2px,rgba(0,229,255,0.007) 4px);pointer-events:none;z-index:9999;}
+#gc{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* corners */
+.cor{position:fixed;width:44px;height:44px;pointer-events:none;z-index:3;}
+.cor.tl{top:0;left:0;border-top:1px solid var(--cyan);border-left:1px solid var(--cyan);}
+.cor.tr{top:0;right:0;border-top:1px solid var(--cyan);border-right:1px solid var(--cyan);}
+.cor.bl{bottom:0;left:0;border-bottom:1px solid var(--cyan);border-left:1px solid var(--cyan);}
+.cor.br{bottom:0;right:0;border-bottom:1px solid var(--cyan);border-right:1px solid var(--cyan);}
+
+/* ── HEADER ── */
+#hdr{position:fixed;top:0;left:0;right:0;height:56px;background:rgba(2,4,10,.97);border-bottom:1px solid var(--b1);display:flex;align-items:center;padding:0 24px;gap:16px;z-index:200;backdrop-filter:blur(16px);}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;}
+.bicon{width:32px;height:32px;background:linear-gradient(135deg,#001933,#003355);border:1px solid var(--cyan2);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;}
+.bname{font-family:'Orbitron',monospace;font-size:13px;font-weight:900;color:var(--cyan);letter-spacing:3px;text-shadow:0 0 12px rgba(0,229,255,.35);}
+.bsub{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:2px;margin-top:1px;}
+.hsep{width:1px;height:28px;background:var(--b1);}
+.nav{display:flex;gap:0;margin-left:20px;}
+.nt{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;padding:8px 16px;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;position:relative;}
+.nt:hover{color:var(--text2);}
+.nt.active{color:var(--cyan);border-bottom-color:var(--cyan);}
+.alert-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red);display:none;animation:blink 1.5s infinite;}
+.hdr-r{display:flex;align-items:center;gap:10px;margin-left:auto;}
+.pill{display:flex;align-items:center;gap:6px;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);background:var(--bg3);border:1px solid var(--b1);padding:4px 10px;border-radius:20px;}
+.odot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* ── MAIN ── */
+#main{position:fixed;top:56px;left:0;right:0;bottom:0;overflow-y:auto;z-index:1;}
+#main::-webkit-scrollbar{width:4px;}
+#main::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px;}
+.page{display:none;min-height:calc(100vh - 56px);}
+.page.active{display:block;animation:fin .25s ease;}
+@keyframes fin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── INVESTIGATE ── */
+#inv-home{display:flex;flex-direction:column;align-items:center;padding:64px 24px 40px;}
+.hero-ey{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);letter-spacing:5px;margin-bottom:14px;}
+.hero-h{font-family:'Orbitron',monospace;font-size:36px;font-weight:900;line-height:1.1;text-align:center;margin-bottom:12px;}
+.hero-h .hl{color:var(--cyan);text-shadow:0 0 40px rgba(0,229,255,.4);}
+.hero-p{color:var(--text2);font-size:14px;max-width:520px;text-align:center;line-height:1.7;margin-bottom:44px;}
+.sb-wrap{width:100%;max-width:680px;margin-bottom:22px;}
+.sb{display:flex;background:var(--bg2);border:1px solid var(--b2);border-radius:5px;overflow:hidden;transition:border-color .2s,box-shadow .2s;}
+.sb:focus-within{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,229,255,.06),0 0 40px rgba(0,229,255,.06);}
+.sb-pre{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--cyan);padding:0 14px;white-space:nowrap;border-right:1px solid var(--b1);background:rgba(0,229,255,.03);}
+#si{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:'Share Tech Mono',monospace;font-size:15px;padding:17px 14px;letter-spacing:1px;}
+#si::placeholder{color:var(--text3);}
+.sb-btn{background:var(--cyan);color:#000;font-family:'Orbitron',monospace;font-size:10px;font-weight:900;padding:17px 22px;border:none;cursor:pointer;letter-spacing:3px;transition:all .2s;}
+.sb-btn:hover{background:#00ccee;box-shadow:0 0 20px rgba(0,229,255,.3);}
+.quick{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-bottom:36px;align-items:center;}
+.ql{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:2px;}
+.qc{font-family:'Share Tech Mono',monospace;font-size:10px;padding:5px 12px;border-radius:3px;background:rgba(0,229,255,.04);border:1px solid rgba(0,229,255,.1);color:var(--cyan);cursor:pointer;transition:all .15s;letter-spacing:1px;}
+.qc:hover{background:rgba(0,229,255,.1);border-color:var(--cyan);}
+.ss{display:flex;background:var(--bg2);border:1px solid var(--b1);border-radius:5px;width:100%;max-width:680px;overflow:hidden;}
+.sv{flex:1;padding:16px 12px;text-align:center;border-right:1px solid var(--b1);}
+.sv:last-child{border-right:none;}
+.svn{font-family:'Orbitron',monospace;font-size:19px;font-weight:700;color:var(--cyan);}
+.svl{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:1px;margin-top:3px;}
+
+/* RESULTS */
+#res-wrap{padding:24px 28px;display:none;}
+.rh{display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--b1);}
+.rbk{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);cursor:pointer;letter-spacing:1px;transition:color .15s;}
+.rbk:hover{color:var(--cyan);}
+.rq{font-family:'Orbitron',monospace;font-size:13px;color:var(--cyan);letter-spacing:2px;}
+.rc{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);margin-left:auto;}
+.mc{background:var(--bg2);border:1px solid var(--b1);border-radius:6px;margin-bottom:9px;overflow:hidden;cursor:pointer;transition:border-color .2s,transform .15s;}
+.mc:hover{border-color:var(--b2);transform:translateX(3px);}
+.mci{display:flex;align-items:center;gap:14px;padding:14px 18px;}
+.sring{width:52px;height:52px;flex-shrink:0;position:relative;}
+.sring svg{width:52px;height:52px;transform:rotate(-90deg);}
+.srbg{fill:none;stroke:var(--b1);stroke-width:3;}
+.srfg{fill:none;stroke-width:3;stroke-linecap:round;}
+.srtx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:11px;font-weight:700;}
+.mi{flex:1;min-width:0;}
+.mn{font-size:17px;font-weight:700;margin-bottom:4px;}
+.mm{display:flex;gap:7px;flex-wrap:wrap;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);align-items:center;}
+.ma{display:flex;gap:8px;align-items:center;}
+.pb{font-family:'Share Tech Mono',monospace;font-size:9px;padding:3px 7px;border-radius:2px;letter-spacing:1px;}
+.rb{font-family:'Share Tech Mono',monospace;font-size:9px;padding:3px 7px;border-radius:2px;letter-spacing:1px;font-weight:700;}
+.rb-CRITICAL{background:rgba(255,45,85,.14);color:var(--red);border:1px solid rgba(255,45,85,.28);}
+.rb-HIGH{background:rgba(255,140,66,.14);color:var(--orange);border:1px solid rgba(255,140,66,.28);}
+.rb-MEDIUM{background:rgba(255,229,102,.09);color:var(--yellow);border:1px solid rgba(255,229,102,.2);}
+.rb-LOW{background:rgba(0,255,157,.07);color:var(--green);border:1px solid rgba(0,255,157,.16);}
+.vb{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;padding:7px 14px;border-radius:3px;cursor:pointer;background:rgba(0,229,255,.07);color:var(--cyan);border:1px solid rgba(0,229,255,.2);transition:all .15s;white-space:nowrap;}
+.vb:hover{background:rgba(0,229,255,.15);}
+.wb{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;padding:7px 14px;border-radius:3px;cursor:pointer;background:rgba(0,255,157,.06);color:var(--green);border:1px solid rgba(0,255,157,.18);transition:all .15s;white-space:nowrap;}
+.wb:hover{background:rgba(0,255,157,.14);}
+
+/* ── DOSSIER ── */
+#dos{display:none;position:fixed;inset:0;z-index:600;background:rgba(2,4,10,.96);backdrop-filter:blur(8px);overflow-y:auto;animation:fin .2s ease;}
+#dos::-webkit-scrollbar{width:4px;}
+#dos::-webkit-scrollbar-thumb{background:var(--b2);}
+.di{max-width:1100px;margin:0 auto;padding:24px 24px 60px;}
+.dtop{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--b1);}
+.dbk{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);cursor:pointer;letter-spacing:1px;transition:color .15s;}
+.dbk:hover{color:var(--cyan);}
+.cls-b{font-family:'Share Tech Mono',monospace;font-size:9px;padding:3px 9px;border-radius:2px;letter-spacing:2px;background:rgba(255,45,85,.09);color:var(--red);border:1px solid rgba(255,45,85,.2);}
+.dwatch-btn{margin-left:auto;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;padding:6px 14px;border-radius:3px;cursor:pointer;background:rgba(0,255,157,.06);color:var(--green);border:1px solid rgba(0,255,157,.18);transition:all .15s;}
+.dwatch-btn:hover{background:rgba(0,255,157,.14);}
+.dh{display:grid;grid-template-columns:1fr auto;gap:22px;background:var(--bg2);border:1px solid var(--b1);border-radius:7px;padding:24px;margin-bottom:16px;position:relative;overflow:hidden;}
+.dh::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--red),var(--orange),var(--yellow),transparent);}
+.dtid{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:3px;margin-bottom:7px;}
+.dname{font-family:'Orbitron',monospace;font-size:22px;font-weight:900;color:var(--text);letter-spacing:2px;margin-bottom:7px;}
+.dals{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text2);line-height:2;}
+.dals em{color:var(--cyan);font-style:normal;}
+.drisk{text-align:center;display:flex;flex-direction:column;align-items:center;gap:7px;}
+.rrg{position:relative;width:86px;height:86px;}
+.rrg svg{width:86px;height:86px;transform:rotate(-90deg);}
+.rrt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.rrl{font-family:'Orbitron',monospace;font-size:10px;font-weight:700;letter-spacing:1px;}
+.rrn{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);}
+.dlayout{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px;}
+@media(max-width:800px){.dlayout{grid-template-columns:1fr;}}
+.dc{background:var(--bg2);border:1px solid var(--b1);border-radius:6px;padding:16px;position:relative;overflow:hidden;}
+.dc::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan2),transparent);opacity:.25;}
+.dct{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:2px;margin-bottom:12px;}
+.ar{display:flex;align-items:flex-start;gap:11px;padding:11px 0;border-bottom:1px solid var(--b1);}
+.ar:last-child{border-bottom:none;}
+.aico{width:34px;height:34px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.adet{flex:1;}
+.au{font-weight:700;font-size:14px;margin-bottom:2px;}
+.ae{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);}
+.ab{font-size:12px;color:var(--text2);margin-top:3px;line-height:1.4;}
+.aloc{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);margin-top:2px;}
+.acf{font-family:'Orbitron',monospace;font-size:12px;font-weight:700;align-self:center;flex-shrink:0;}
+.atrow{display:flex;align-items:center;gap:9px;margin-bottom:9px;}
+.atl{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);width:66px;flex-shrink:0;letter-spacing:1px;}
+.atbar{flex:1;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;}
+.atfill{height:100%;border-radius:2px;transition:width 1.2s cubic-bezier(.4,0,.2,1);}
+.atp{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--cyan);min-width:32px;text-align:right;}
+#dgsvg{width:100%;height:220px;}
+.ctbl{width:100%;}
+.ctbl td{padding:7px 5px;font-size:13px;border-bottom:1px solid var(--b1);}
+.ctbl tr:last-child td{border-bottom:none;}
+
+/* ── AI AGENT PANEL ── */
+.ap{background:var(--bg2);border:1px solid var(--b1);border-radius:7px;overflow:hidden;margin-bottom:14px;position:relative;}
+.ap::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--purple),var(--cyan),var(--purple),transparent);}
+.aph{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--b1);background:linear-gradient(90deg,rgba(192,132,252,.04),transparent);}
+.apt{font-family:'Orbitron',monospace;font-size:12px;font-weight:700;color:var(--purple);letter-spacing:2px;}
+.apb{font-family:'Share Tech Mono',monospace;font-size:9px;padding:2px 8px;border-radius:2px;background:rgba(192,132,252,.1);color:var(--purple);border:1px solid rgba(192,132,252,.2);letter-spacing:1px;}
+.ai-badge{font-family:'Share Tech Mono',monospace;font-size:9px;padding:2px 8px;border-radius:2px;background:rgba(0,229,255,.08);color:var(--cyan);border:1px solid rgba(0,229,255,.15);letter-spacing:1px;}
+.aps{margin-left:auto;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);}
+.apr{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;padding:6px 14px;border-radius:3px;cursor:pointer;background:rgba(192,132,252,.1);color:var(--purple);border:1px solid rgba(192,132,252,.22);transition:all .15s;white-space:nowrap;}
+.apr:hover{background:rgba(192,132,252,.2);}
+.apbody{padding:0;}
+.step{display:flex;gap:0;border-bottom:1px solid var(--b1);overflow:hidden;}
+.step:last-child{border-bottom:none;}
+.step-ph{width:84px;flex-shrink:0;display:flex;align-items:flex-start;justify-content:center;padding:13px 6px;background:var(--bg3);}
+.ptag{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:1px;padding:2px 6px;border-radius:2px;font-weight:700;white-space:nowrap;}
+.p-REASON{background:rgba(96,165,250,.1);color:var(--blue);border:1px solid rgba(96,165,250,.2);}
+.p-ACT{background:rgba(0,229,255,.08);color:var(--cyan);border:1px solid rgba(0,229,255,.18);}
+.p-OBSERVE{background:rgba(255,229,102,.07);color:var(--yellow);border:1px solid rgba(255,229,102,.16);}
+.p-CONCLUDE{background:rgba(0,255,157,.07);color:var(--green);border:1px solid rgba(0,255,157,.16);}
+.step-con{flex:1;padding:13px 16px;}
+.sth{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:9px;font-style:italic;}
+.sth::before{content:'"';color:var(--text3);}
+.sth::after{content:'"';color:var(--text3);}
+.tbox{background:var(--bg3);border:1px solid var(--b2);border-radius:4px;padding:11px 13px;font-family:'Share Tech Mono',monospace;font-size:11px;}
+.tnm{color:var(--cyan);font-size:11px;font-weight:bold;margin-bottom:7px;display:flex;align-items:center;gap:7px;}
+.trows{display:flex;flex-direction:column;gap:3px;}
+.trow{display:flex;gap:7px;align-items:flex-start;}
+.tk{color:var(--text3);min-width:120px;flex-shrink:0;}
+.tv{color:var(--text);}
+.tverd{margin-top:7px;padding-top:7px;border-top:1px solid var(--b1);color:var(--green);font-size:11px;}
+
+/* AI verdict box */
+.vbox{background:linear-gradient(135deg,rgba(0,255,157,.03),rgba(0,229,255,.03));border:1px solid rgba(0,255,157,.14);border-radius:6px;padding:14px 16px;margin-top:3px;}
+.vbox-title{font-family:'Orbitron',monospace;font-size:13px;font-weight:700;color:var(--green);letter-spacing:2px;margin-bottom:5px;}
+.vbox-ai{color:var(--text);font-size:13px;line-height:1.7;margin-bottom:8px;border-left:2px solid var(--purple);padding-left:12px;}
+.vbox-meta{display:flex;gap:10px;flex-wrap:wrap;}
+.vm{font-family:'Share Tech Mono',monospace;font-size:10px;padding:3px 9px;border-radius:3px;background:var(--bg3);border:1px solid var(--b2);color:var(--text2);}
+.vm span{color:var(--cyan);}
+.ai-tag{font-family:'Share Tech Mono',monospace;font-size:9px;padding:2px 7px;border-radius:2px;background:rgba(192,132,252,.1);color:var(--purple);border:1px solid rgba(192,132,252,.2);}
+
+.step-ls{padding:18px 16px;display:flex;align-items:center;gap:10px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text3);letter-spacing:1px;}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid var(--b2);border-top-color:var(--purple);border-radius:50%;animation:sp .6s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ── WATCHLIST PAGE ── */
+#page-watchlist{padding:28px;}
+.pg-t{font-family:'Orbitron',monospace;font-size:16px;font-weight:700;color:var(--cyan);letter-spacing:3px;text-shadow:0 0 15px rgba(0,229,255,.25);margin-bottom:4px;}
+.pg-s{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);letter-spacing:1px;margin-bottom:20px;}
+.wl-layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+@media(max-width:800px){.wl-layout{grid-template-columns:1fr;}}
+.wcard{background:var(--bg2);border:1px solid var(--b1);border-radius:6px;padding:16px;margin-bottom:10px;display:flex;align-items:center;gap:14px;}
+.wcard-icon{width:36px;height:36px;border-radius:50%;background:rgba(0,255,157,.08);border:1px solid rgba(0,255,157,.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.wcard-info{flex:1;}
+.wcard-q{font-weight:700;font-size:15px;color:var(--cyan);margin-bottom:3px;}
+.wcard-meta{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);}
+.wcard-count{font-family:'Orbitron',monospace;font-size:18px;font-weight:700;color:var(--green);}
+.wdel{font-family:'Share Tech Mono',monospace;font-size:10px;padding:5px 10px;border-radius:3px;cursor:pointer;background:rgba(255,45,85,.08);color:var(--red);border:1px solid rgba(255,45,85,.18);transition:all .15s;}
+.wdel:hover{background:rgba(255,45,85,.16);}
+
+.alert-card{background:var(--bg2);border:1px solid var(--b1);border-radius:6px;padding:14px 16px;margin-bottom:8px;border-left:3px solid var(--red);position:relative;}
+.alert-card.read{border-left-color:var(--b2);opacity:.6;}
+.alert-type{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--red);letter-spacing:2px;margin-bottom:4px;}
+.alert-msg{font-size:14px;font-weight:600;margin-bottom:3px;}
+.alert-time{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);}
+.alert-read-btn{position:absolute;top:12px;right:12px;font-family:'Share Tech Mono',monospace;font-size:9px;padding:3px 8px;border-radius:2px;cursor:pointer;background:transparent;color:var(--text3);border:1px solid var(--b2);transition:all .15s;}
+.alert-read-btn:hover{color:var(--cyan);border-color:var(--cyan);}
+
+.empty-wl{text-align:center;padding:40px;font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--text3);letter-spacing:1px;}
+
+/* ── GRAPH PAGE ── */
+#page-graph{padding:22px;}
+#gw{background:var(--bg2);border:1px solid var(--b1);border-radius:7px;position:relative;height:calc(100vh - 155px);overflow:hidden;}
+#mg{width:100%;height:100%;}
+.gctrl{position:absolute;top:11px;right:11px;display:flex;flex-direction:column;gap:5px;}
+.gbtn{width:30px;height:30px;background:var(--bg3);border:1px solid var(--b2);color:var(--text2);border-radius:4px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.gbtn:hover{border-color:var(--cyan);color:var(--cyan);}
+.gleg{position:absolute;bottom:11px;left:11px;background:rgba(8,13,24,.93);border:1px solid var(--b1);border-radius:4px;padding:10px 12px;font-family:'Share Tech Mono',monospace;font-size:10px;}
+.gli{display:flex;align-items:center;gap:7px;margin-bottom:4px;color:var(--text2);}
+.gli:last-child{margin-bottom:0;}
+.gld{width:9px;height:9px;border-radius:50%;}
+.gll{width:18px;height:2px;}
+
+/* ── METHODOLOGY ── */
+#page-methodology{padding:32px 36px;max-width:860px;}
+.mt{font-family:'Orbitron',monospace;font-size:12px;font-weight:700;color:var(--cyan);letter-spacing:2px;margin-bottom:12px;padding-bottom:7px;border-bottom:1px solid var(--b1);}
+.mx{color:var(--text2);font-size:14px;line-height:1.8;margin-bottom:10px;}
+.fbox{background:var(--bg3);border:1px solid var(--b2);border-radius:4px;padding:16px 18px;font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--cyan);line-height:2.1;margin:12px 0;border-left:3px solid var(--cyan);}
+.fbox .cm{color:var(--text3);}
+.ps{display:flex;gap:16px;padding:12px 0;border-bottom:1px solid var(--b1);}
+.psn{font-family:'Orbitron',monospace;font-size:17px;font-weight:900;color:var(--cyan);opacity:.2;width:28px;flex-shrink:0;}
+.pst{font-weight:700;font-size:14px;color:var(--text);margin-bottom:2px;}
+.psd{color:var(--text2);font-size:13px;line-height:1.6;}
+.mg2{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:14px 0;}
+.mti{background:var(--bg3);border:1px solid var(--b1);border-radius:4px;padding:13px;text-align:center;}
+.mtv{font-family:'Orbitron',monospace;font-size:20px;font-weight:700;color:var(--cyan);margin-bottom:3px;}
+.mtl{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:1px;}
+.tcs{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;}
+.tc{font-family:'Share Tech Mono',monospace;font-size:10px;padding:4px 10px;border-radius:3px;background:rgba(0,229,255,.04);color:var(--cyan);border:1px solid rgba(0,229,255,.12);letter-spacing:1px;}
+
+/* Tooltip */
+#tip{position:fixed;background:var(--bg2);border:1px solid var(--cyan);border-radius:4px;padding:9px 12px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text);pointer-events:none;display:none;z-index:5000;min-width:150px;box-shadow:0 0 20px rgba(0,229,255,.14);}
+.tt{color:var(--cyan);font-size:11px;font-weight:bold;margin-bottom:4px;}
+.tr2{display:flex;justify-content:space-between;gap:12px;margin-top:2px;}
+.tk2{color:var(--text3);}
+.ls{text-align:center;padding:50px;font-family:'Share Tech Mono',monospace;color:var(--text3);font-size:11px;letter-spacing:2px;}
+*{scrollbar-width:thin;scrollbar-color:var(--b2) var(--bg);}
+</style>
+</head>
+<body>
+<canvas id="gc"></canvas>
+<div class="cor tl"></div><div class="cor tr"></div><div class="cor bl"></div><div class="cor br"></div>
+<div id="tip"><div class="tt" id="tt-t"></div><div id="tt-b"></div></div>
+
+<!-- HEADER -->
+<div id="hdr">
+  <div class="brand">
+    <div class="bicon">🔗</div>
+    <div><div class="bname">CROSSLINK</div><div class="bsub">INTELLIGENCE PLATFORM</div></div>
+  </div>
+  <div class="hsep"></div>
+  <div class="nav">
+    <div class="nt active" onclick="showPage('investigate')" id="tab-investigate">INVESTIGATE</div>
+    <div class="nt" onclick="showPage('graph')" id="tab-graph">IDENTITY GRAPH</div>
+    <div class="nt" onclick="showPage('watchlist')" id="tab-watchlist">
+      WATCHLIST
+      <span class="alert-dot" id="alert-dot"></span>
+    </div>
+    <div class="nt" onclick="showPage('methodology')" id="tab-methodology">METHODOLOGY</div>
+  </div>
+  <div class="hdr-r"><div class="pill"><div class="odot"></div><span id="hstat">LOADING...</span></div></div>
+</div>
+
+<div id="main">
+
+<!-- ════ INVESTIGATE ════ -->
+<div class="page active" id="page-investigate">
+  <div id="inv-home">
+    <div class="hero-ey">// AI-POWERED OSINT · CLAUDE INTELLIGENCE ENGINE //</div>
+    <div class="hero-h">Cross-Platform <span class="hl">Identity</span><br>Correlation Engine</div>
+    <div class="hero-p">Type any username, email, or location. The Claude AI agent autonomously investigates using 5 intelligence tools — then delivers a reasoned verdict on whether these accounts belong to the same person.</div>
+    <div class="sb-wrap">
+      <div class="sb">
+        <div class="sb-pre">TARGET ›</div>
+        <input id="si" type="text" placeholder="username, email, or location..." autocomplete="off" onkeydown="if(event.key==='Enter')doSearch()"/>
+        <button class="sb-btn" onclick="doSearch()">SCAN</button>
+      </div>
+    </div>
+    <div class="quick">
+      <span class="ql">QUICK TARGETS:</span>
+      <span class="qc" onclick="qs('rahul')">rahul</span>
+      <span class="qc" onclick="qs('arjun')">arjun</span>
+      <span class="qc" onclick="qs('priya')">priya</span>
+      <span class="qc" onclick="qs('vikram')">vikram</span>
+      <span class="qc" onclick="qs('meera')">meera</span>
+      <span class="qc" onclick="qs('kiran')">kiran</span>
+      <span class="qc" onclick="qs('sneha')">sneha</span>
+      <span class="qc" onclick="qs('divya')">divya</span>
+    </div>
+    <div class="ss">
+      <div class="sv"><div class="svn" id="sv1">—</div><div class="svl">PROFILES INDEXED</div></div>
+      <div class="sv"><div class="svn" id="sv2">—</div><div class="svl">PLATFORMS</div></div>
+      <div class="sv"><div class="svn" id="sv3">—</div><div class="svl">IDENTITY LINKS</div></div>
+      <div class="sv"><div class="svn" id="sv4">—</div><div class="svl">PRECISION</div></div>
+    </div>
+  </div>
+  <div id="res-wrap">
+    <div class="rh">
+      <span class="rbk" onclick="clearSearch()">← NEW SEARCH</span>
+      <span class="rq" id="rql"></span>
+      <span class="rc" id="rcl"></span>
+    </div>
+    <div id="rbody"></div>
+  </div>
+</div>
+
+<!-- ════ GRAPH ════ -->
+<div class="page" id="page-graph">
+  <div style="padding:22px 22px 0">
+    <div class="pg-t">IDENTITY NETWORK GRAPH</div>
+    <div class="pg-s">Force-directed graph · Drag nodes · Click any node to open full dossier with Claude AI analysis</div>
+  </div>
+  <div style="padding:0 22px 22px">
+    <div id="gw">
+      <svg id="mg"></svg>
+      <div class="gctrl">
+        <button class="gbtn" onclick="gZI()">+</button>
+        <button class="gbtn" onclick="gZO()">−</button>
+        <button class="gbtn" onclick="gZR()">⌖</button>
+      </div>
+      <div class="gleg">
+        <div class="gli"><div class="gll" style="background:var(--green)"></div>Correct Link</div>
+        <div class="gli"><div class="gll" style="background:var(--red)"></div>False Positive</div>
+        <div class="gli"><div class="gld" style="background:#1da1f2"></div>X / Twitter</div>
+        <div class="gli"><div class="gld" style="background:#6e7681;border:1px solid #555"></div>GitHub</div>
+        <div class="gli"><div class="gld" style="background:#e1306c"></div>Instagram</div>
+        <div class="gli"><div class="gld" style="background:#0a66c2"></div>LinkedIn</div>
+        <div class="gli"><div class="gld" style="background:#f48024"></div>DevForum</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ WATCHLIST ════ -->
+<div class="page" id="page-watchlist">
+  <div class="pg-t">WATCHLIST & ALERTS</div>
+  <div class="pg-s">Monitor targets continuously — get alerted when new profiles are discovered</div>
+  <div class="wl-layout">
+    <div>
+      <div class="dc" style="margin-bottom:14px">
+        <div class="dct">// MONITORED TARGETS</div>
+        <div id="wl-list"><div class="empty-wl">No targets being watched.<br>Open any dossier and click WATCH TARGET.</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="dc">
+        <div class="dct" style="display:flex;align-items:center;gap:10px">
+          // ALERTS
+          <button onclick="clearAlerts()" style="margin-left:auto;font-family:'Share Tech Mono',monospace;font-size:9px;padding:2px 8px;border-radius:2px;cursor:pointer;background:transparent;color:var(--text3);border:1px solid var(--b2);">CLEAR ALL</button>
+        </div>
+        <div id="alerts-list"><div class="empty-wl">No alerts yet.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ METHODOLOGY ════ -->
+<div class="page" id="page-methodology">
+  <div style="padding:28px 36px;max-width:860px;">
+    <div class="pg-t">OSINT METHODOLOGY</div>
+    <div class="pg-s" style="margin-bottom:24px;">How CrossLink Intelligence uses a Claude AI agent with ReAct reasoning to correlate identities</div>
+    <div style="margin-bottom:24px"><div class="mt">01 · PROBLEM STATEMENT</div>
+    <div class="mx">People maintain multiple fragmented digital identities with slight variations — usernames, rephrased bios, different email providers. Manual OSINT is slow and error-prone. CrossLink uses a Claude-powered ReAct agent to autonomously investigate, reason step-by-step, and deliver a natural language verdict.</div></div>
+    <div style="margin-bottom:24px"><div class="mt">02 · CLAUDE AI AGENT (ReAct)</div>
+    <div class="fbox">
+<span class="cm"># ReAct Agent Loop — powered by Claude claude-opus-4-6</span>
+REASON  → Plan investigation strategy
+ACT     → username_scan()       <span class="cm"># fuzzy match all profiles</span>
+OBSERVE → Analyze username variants found
+ACT     → email_correlate()     <span class="cm"># local-part similarity</span>
+ACT     → bio_semantic()        <span class="cm"># TF-IDF cosine similarity</span>
+OBSERVE → Synthesize email + bio evidence
+ACT     → graph_lookup()        <span class="cm"># NetworkX cluster analysis</span>
+ACT     → confidence_compute()  <span class="cm"># weighted scoring</span>
+CONCLUDE → Claude writes natural language verdict
+    </div></div>
+    <div style="margin-bottom:24px"><div class="mt">03 · SCORING FORMULA</div>
+    <div class="fbox">
+Confidence = 0.40 × username_similarity   <span class="cm"># difflib SequenceMatcher</span>
+           + 0.30 × email_local_similarity <span class="cm"># local-part before @</span>
+           + 0.20 × bio_cosine_similarity  <span class="cm"># TF-IDF bigrams</span>
+           + 0.10 × location_similarity    <span class="cm"># substring + fuzzy</span>
+Link predicted if Confidence ≥ 0.75
+    </div></div>
+    <div style="margin-bottom:24px"><div class="mt">04 · MODEL PERFORMANCE</div>
+    <div class="mg2">
+      <div class="mti"><div class="mtv">100%</div><div class="mtl">PRECISION</div></div>
+      <div class="mti"><div class="mtv">44.7%</div><div class="mtl">RECALL</div></div>
+      <div class="mti"><div class="mtv">61.8%</div><div class="mtl">F1 SCORE</div></div>
+      <div class="mti"><div class="mtv">98.3%</div><div class="mtl">ACCURACY</div></div>
+    </div></div>
+    <div style="margin-bottom:24px"><div class="mt">05 · TECH STACK</div>
+    <div class="tcs"><span class="tc">Python 3.12</span><span class="tc">FastAPI</span><span class="tc">Claude claude-opus-4-6 AI</span><span class="tc">ReAct Agent</span><span class="tc">scikit-learn TF-IDF</span><span class="tc">difflib</span><span class="tc">NetworkX</span><span class="tc">D3.js v7</span><span class="tc">Anthropic SDK</span></div></div>
+    <div><div class="mt">06 · SCALABILITY</div>
+    <div class="mx">Current: CSV + in-memory (79 profiles, sub-second). Production path: Neo4j graph database, live platform APIs (GitHub, Reddit, LinkedIn), FAISS approximate nearest-neighbour for 10M+ profiles, async Claude agent queues for parallel investigations.</div></div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<!-- ════ DOSSIER ════ -->
+<div id="dos">
+  <div class="di">
+    <div class="dtop">
+      <span class="dbk" onclick="closeDos()">← BACK TO RESULTS</span>
+      <span class="cls-b">CLASSIFIED · OSINT REPORT</span>
+      <button class="dwatch-btn" id="dos-watch-btn" onclick="watchCurrentTarget()">👁 WATCH TARGET</button>
+    </div>
+    <div id="dos-content"></div>
+  </div>
+</div>
+
+<script>
+const PC={GitHub:{e:'🐙',c:'#6e7681'},X:{e:'𝕏',c:'#1da1f2'},Instagram:{e:'📷',c:'#e1306c'},LinkedIn:{e:'💼',c:'#0a66c2'},DevForum:{e:'💬',c:'#f48024'}};
+const RC={CRITICAL:'#ff2d55',HIGH:'#ff8c42',MEDIUM:'#ffe566',LOW:'#00ff9d'};
+let stats={},gdata=null,gzoom=null,curQ='',curCluster=null,curMembers=[];
+
+// Animated canvas
+(()=>{
+  const c=document.getElementById('gc'),ctx=c.getContext('2d');
+  let W,H,pts=[];
+  const rsz=()=>{W=c.width=window.innerWidth;H=c.height=window.innerHeight;};
+  rsz();window.addEventListener('resize',rsz);
+  for(let i=0;i<35;i++) pts.push({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,r:Math.random()*1.2+.4});
+  const draw=()=>{
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(0,229,255,0.025)';ctx.lineWidth=1;
+    for(let x=0;x<W;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(let y=0;y<H;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle='rgba(0,229,255,0.12)';ctx.fill();});
+    for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<110){ctx.strokeStyle=`rgba(0,229,255,${.05*(1-d/110)})`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.stroke();}}
+    requestAnimationFrame(draw);
+  };draw();
+})();
+
+async function init(){
+  try{
+    const [s,g]=await Promise.all([fetch('/api/stats').then(r=>r.json()),fetch('/api/graph').then(r=>r.json())]);
+    stats=s;gdata=g;
+    document.getElementById('sv1').textContent=s.total_profiles;
+    document.getElementById('sv2').textContent=s.platforms.length;
+    document.getElementById('sv3').textContent=s.predicted_links;
+    document.getElementById('sv4').textContent=(s.precision*100).toFixed(0)+'%';
+    document.getElementById('hstat').textContent='ONLINE · CLAUDE AI AGENT READY';
+    buildGraph(g);
+  }catch(e){document.getElementById('hstat').textContent='DEMO MODE — run: python app.py';}
+  checkAlerts();
+  setInterval(checkAlerts,30000);
+}
+
+function showPage(n){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nt').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+n).classList.add('active');
+  document.getElementById('tab-'+n).classList.add('active');
+  if(n==='graph'&&gdata)buildGraph(gdata);
+  if(n==='watchlist')loadWatchlistPage();
+}
+
+function qs(q){document.getElementById('si').value=q;doSearch();}
+
+async function doSearch(){
+  const q=document.getElementById('si').value.trim();if(!q)return;
+  curQ=q;
+  document.getElementById('inv-home').style.display='none';
+  document.getElementById('res-wrap').style.display='block';
+  document.getElementById('rql').textContent='// TARGET: "'+q.toUpperCase()+'"';
+  document.getElementById('rcl').textContent='';
+  document.getElementById('rbody').innerHTML='<div class="ls"><div class="spin"></div><br><br>SCANNING DATABASE...</div>';
+  try{
+    const res=await fetch('/api/search?q='+encodeURIComponent(q)).then(r=>r.json());
+    renderResults(res,q);
+  }catch(e){document.getElementById('rbody').innerHTML='<div class="ls">Backend offline — run: python app.py</div>';}
+}
+
+function clearSearch(){
+  document.getElementById('si').value='';
+  document.getElementById('inv-home').style.cssText='display:flex;flex-direction:column;align-items:center;';
+  document.getElementById('res-wrap').style.display='none';
+}
+
+function renderResults(res,q){
+  if(!res.length){document.getElementById('rbody').innerHTML='<div class="ls">NO IDENTITIES FOUND</div>';return;}
+  const cl={};res.forEach(r=>{if(!cl[r.cluster])cl[r.cluster]=[];cl[r.cluster].push(r);});
+  document.getElementById('rcl').textContent=res.length+' PROFILES · '+Object.keys(cl).length+' CLUSTERS';
+  let html='';
+  Object.entries(cl).forEach(([cid,members])=>{
+    const top=members.reduce((a,b)=>a.match_score>b.match_score?a:b);
+    const pct=Math.round(top.match_score*100);
+    const circ=2*Math.PI*23,off=circ-(pct/100)*circ;
+    const sc=pct>=80?'var(--green)':pct>=60?'var(--cyan)':'var(--yellow)';
+    html+=`<div class="mc" onclick="openDos(${cid},'${q}')">
+      <div class="mci">
+        <div class="sring"><svg viewBox="0 0 54 54"><circle class="srbg" cx="27" cy="27" r="23"/><circle class="srfg" cx="27" cy="27" r="23" stroke="${sc}" stroke-dasharray="${circ}" stroke-dashoffset="${off}"/></svg><div class="srtx" style="color:${sc}">${pct}%</div></div>
+        <div class="mi">
+          <div class="mn">${top.username}<span style="font-size:13px;font-weight:400;color:var(--text3)"> · ${members.length} account${members.length>1?'s':''}</span></div>
+          <div class="mm">${members.map(m=>`<span class="pb" style="background:${PC[m.platform]?.c||'#888'}22;color:${PC[m.platform]?.c||'#888'};border:1px solid ${PC[m.platform]?.c||'#888'}44">${PC[m.platform]?.e||''} ${m.platform}</span>`).join('')}<span>📍 ${top.location}</span></div>
+        </div>
+        <div class="ma">
+          <span class="rb rb-${top.risk}">${top.risk}</span>
+          <button class="wb" onclick="event.stopPropagation();addWatch('${q}')">👁 WATCH</button>
+          <button class="vb">VIEW DOSSIER + AI →</button>
+        </div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('rbody').innerHTML=html;
+}
+
+async function openDos(cid,q){
+  curCluster=cid;curQ=q||curQ||'target';
+  document.getElementById('dos').style.display='block';
+  document.getElementById('dos-content').innerHTML='<div class="ls"><div class="spin"></div><br><br>BUILDING DOSSIER...</div>';
+  try{
+    const d=await fetch('/api/cluster/'+cid).then(r=>r.json());
+    curMembers=d.members;
+    renderDos(d);
+  }catch(e){document.getElementById('dos-content').innerHTML='<div class="ls">Failed — run app.py</div>';}
+}
+function closeDos(){document.getElementById('dos').style.display='none';}
+
+function renderDos(d){
+  const M=d.members,E=d.edges;
+  if(!M.length)return;
+  const names=M.map(m=>m.username);
+  const plats=[...new Set(M.map(m=>m.platform))];
+  const locs=[...new Set(M.map(m=>m.location).filter(Boolean))];
+  const rl=['CRITICAL','HIGH','MEDIUM','LOW'];
+  const risk=rl.find(r=>M.some(m=>m.risk===r))||'LOW';
+  const rs={CRITICAL:94,HIGH:71,MEDIUM:44,LOW:18}[risk];
+  const rc=2*Math.PI*38,rd=rc-(rs/100)*rc;
+  const avgU=E.length?E.reduce((s,e)=>s+e.u,0)/E.length:0;
+  const avgE=E.length?E.reduce((s,e)=>s+e.e,0)/E.length:0;
+  const avgB=E.length?E.reduce((s,e)=>s+e.b,0)/E.length:0;
+  const avgL=E.length?E.reduce((s,e)=>s+e.l,0)/E.length:0;
+
+  document.getElementById('dos-content').innerHTML=`
+  <div class="dh">
+    <div>
+      <div class="dtid">// CLUSTER #${d.cluster_id} · ${M.length} ACCOUNTS · ${plats.length} PLATFORMS</div>
+      <div class="dname">${names[0].toUpperCase()}</div>
+      <div class="dals">ALIASES: ${names.map(n=>`<em>${n}</em>`).join(' · ')}<br>PLATFORMS: ${plats.join(', ')}<br>LOCATIONS: ${locs.join(', ')||'Unknown'}</div>
+    </div>
+    <div class="drisk">
+      <div class="rrg"><svg viewBox="0 0 86 86"><circle fill="none" stroke="var(--b1)" stroke-width="4" cx="43" cy="43" r="38"/><circle fill="none" stroke="${RC[risk]}" stroke-width="4" cx="43" cy="43" r="38" stroke-dasharray="${rc}" stroke-dashoffset="${rd}" stroke-linecap="round"/></svg>
+      <div class="rrt"><div class="rrl" style="color:${RC[risk]}">${risk}</div><div class="rrn">${rs}/100</div></div></div>
+      <span class="rb rb-${risk}">${risk} RISK</span>
+    </div>
+  </div>
+
+  <!-- AI AGENT -->
+  <div class="ap" id="ap-${d.cluster_id}">
+    <div class="aph">
+      <div class="apt">⚡ CLAUDE AI AGENT</div>
+      <span class="apb">ReAct · 5 TOOLS</span>
+      <span class="ai-badge">claude-opus-4-6</span>
+      <div class="aps" id="aps-${d.cluster_id}">READY</div>
+      <button class="apr" onclick="runAgent(${d.cluster_id},'${names[0]}')">▶ RUN INVESTIGATION</button>
+    </div>
+    <div class="apbody" id="apb-${d.cluster_id}">
+      <div style="padding:16px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text3);letter-spacing:1px;">
+        Click RUN INVESTIGATION — Claude AI will autonomously analyze this identity using 5 intelligence tools and write a natural language verdict.
+      </div>
+    </div>
+  </div>
+
+  <div class="dlayout">
+    <div class="dc">
+      <div class="dct">// ACCOUNTS (${M.length})</div>
+      ${M.map(m=>{
+        const p=PC[m.platform]||{e:'?',c:'#888'};
+        const me=E.filter(e=>e.source===m.id||e.target===m.id);
+        const conf=me.length?Math.max(...me.map(e=>e.confidence)):null;
+        return`<div class="ar">
+          <div class="aico" style="background:${p.c}22;border:1px solid ${p.c}44"><span>${p.e}</span></div>
+          <div class="adet">
+            <div class="au" style="color:${p.c}">${m.username}</div>
+            <div class="ae">${m.email}</div>
+            <div class="ab">${m.bio}</div>
+            <div class="aloc">📍 ${m.location}</div>
+          </div>
+          ${conf!==null?`<div class="acf" style="color:${cc(conf)}">${(conf*100).toFixed(0)}%</div>`:`<span class="rb rb-LOW" style="align-self:center">SEED</span>`}
+        </div>`;
+      }).join('')}
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="dc">
+        <div class="dct">// SIMILARITY</div>
+        ${[['USERNAME',avgU,'var(--cyan)'],['EMAIL',avgE,'var(--green)'],['BIO',avgB,'var(--purple)'],['LOCATION',avgL,'var(--yellow)']].map(([l,v,c])=>`
+        <div class="atrow"><div class="atl">${l}</div><div class="atbar"><div class="atfill" style="background:${c};width:0%" data-t="${v*100}"></div></div><div class="atp">${(v*100).toFixed(0)}%</div></div>`).join('')}
+      </div>
+      <div class="dc"><div class="dct">// LINK GRAPH</div><svg id="dgsvg"></svg></div>
+    </div>
+  </div>
+
+  ${E.length?`<div class="dc">
+    <div class="dct">// CONFIDENCE MATRIX</div>
+    <table class="ctbl">${E.map(e=>{
+      const ma=M.find(m=>m.id===e.source),mb=M.find(m=>m.id===e.target);
+      if(!ma||!mb)return'';
+      return`<tr><td><span style="color:${PC[ma.platform]?.c||'#888'}">${ma.username}</span></td><td style="color:var(--text3);font-size:12px">${ma.platform}</td><td style="color:var(--cyan);font-size:15px;text-align:center">⇄</td><td><span style="color:${PC[mb.platform]?.c||'#888'}">${mb.username}</span></td><td style="color:var(--text3);font-size:12px">${mb.platform}</td><td style="text-align:right"><span style="font-family:'Orbitron',monospace;font-size:13px;color:${cc(e.confidence)}">${(e.confidence*100).toFixed(1)}%</span></td><td style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3)">u:${(e.u*100).toFixed(0)}% e:${(e.e*100).toFixed(0)}% b:${(e.b*100).toFixed(0)}% l:${(e.l*100).toFixed(0)}%</td></tr>`;
+    }).join('')}</table>
+  </div>`:''}`;
+
+  setTimeout(()=>document.querySelectorAll('.atfill').forEach(el=>el.style.width=el.dataset.t+'%'),80);
+  buildMini(M,E);
+}
+
+// ── CLAUDE AI AGENT ──────────────────────────────────────────────────────────
+async function runAgent(cid,name){
+  const body=document.getElementById('apb-'+cid);
+  const stat=document.getElementById('aps-'+cid);
+  stat.textContent='RUNNING...';stat.style.color='var(--cyan)';
+  body.innerHTML='<div class="step-ls"><div class="spin"></div> Claude AI initializing investigation...</div>';
+  try{
+    const data=await fetch(`/api/agent/${cid}?q=${encodeURIComponent(name)}`).then(r=>r.json());
+    stat.textContent='COMPLETE · '+data.steps.length+' STEPS';
+    stat.style.color='var(--green)';
+    renderSteps(cid,data);
+  }catch(e){
+    body.innerHTML='<div class="step-ls" style="color:var(--red)">Agent failed — check backend</div>';
+    stat.textContent='ERROR';stat.style.color='var(--red)';
+  }
+}
+
+const TICONS={username_scan:'👤',email_correlate:'📧',bio_semantic:'🧠',graph_lookup:'🕸️',confidence_compute:'📊'};
+
+function renderSteps(cid,data){
+  const body=document.getElementById('apb-'+cid);
+  let html='';
+  data.steps.forEach((s,i)=>{
+    let tb='';
+    if(s.tool&&s.result){
+      const r=s.result,ico=TICONS[s.tool]||'🔧';
+      let rows='';
+      if(s.tool==='username_scan'){
+        rows=`<div class="trow"><span class="tk">Profiles scanned</span><span class="tv">${r.profiles_scanned}</span></div>
+        <div class="trow"><span class="tk">Variants found</span><span class="tv" style="color:var(--cyan)">${r.variants_found}</span></div>`;
+        if(r.top_pairs?.length) rows+=`<div class="trow"><span class="tk">Top similarity</span><span class="tv">${r.top_pairs[0].a} ↔ ${r.top_pairs[0].b} = ${r.top_pairs[0].similarity}</span></div>`;
+      }else if(s.tool==='email_correlate'){
+        rows=`<div class="trow"><span class="tk">Email locals</span><span class="tv">${(r.email_locals||[]).join(', ')}</span></div>
+        <div class="trow"><span class="tk">Top similarity</span><span class="tv" style="color:var(--cyan)">${r.top_similarity}</span></div>
+        <div class="trow"><span class="tk">Domains</span><span class="tv">${(r.domains||[]).join(', ')}</span></div>`;
+      }else if(s.tool==='bio_semantic'){
+        rows=`<div class="trow"><span class="tk">Cosine similarity</span><span class="tv" style="color:var(--cyan)">${r.avg_cosine_similarity}</span></div>
+        <div class="trow"><span class="tk">Shared keywords</span><span class="tv">${(r.shared_keywords||[]).join(', ')||'none'}</span></div>`;
+      }else if(s.tool==='graph_lookup'){
+        rows=`<div class="trow"><span class="tk">Platforms</span><span class="tv" style="color:var(--cyan)">${(r.platforms||[]).join(', ')}</span></div>
+        <div class="trow"><span class="tk">Edges</span><span class="tv">${r.edges}</span></div>
+        <div class="trow"><span class="tk">Avg confidence</span><span class="tv">${r.avg_confidence}</span></div>`;
+      }else if(s.tool==='confidence_compute'){
+        rows=`<div class="trow"><span class="tk">Pairs analyzed</span><span class="tv">${r.pairs_analyzed}</span></div>
+        <div class="trow"><span class="tk">Avg confidence</span><span class="tv" style="color:${r.avg_confidence&&parseFloat(r.avg_confidence)>=75?'var(--green)':'var(--yellow)'}">${r.avg_confidence}</span></div>`;
+        if(r.top_pairs?.length) rows+=`<div class="trow"><span class="tk">Top pair</span><span class="tv">${r.top_pairs[0].confidence} — ${r.top_pairs[0].breakdown}</span></div>`;
+      }
+      tb=`<div class="tbox"><div class="tnm"><span>${ico}</span>${s.tool.toUpperCase().replace(/_/g,' ')}</div><div class="trows">${rows}</div><div class="tverd">→ ${r.verdict||''}</div></div>`;
+    }
+    if(s.phase==='CONCLUDE'&&s.result){
+      const r=s.result;
+      tb=`<div class="vbox">
+        <div class="vbox-title">✓ ${r.verdict} <span class="ai-tag">CLAUDE AI</span></div>
+        <div class="vbox-ai">${r.verdict_detail}</div>
+        <div class="vbox-meta">
+          <span class="vm">Evidence <span>${r.evidence_score}%</span></span>
+          <span class="vm">Risk <span style="color:${RC[r.risk_level]||'var(--cyan)'}">${r.risk_level}</span></span>
+          <span class="vm">Platforms <span>${(r.platforms_spanned||[]).join(', ')}</span></span>
+          <span class="vm">Tools <span>${r.tools_used}</span></span>
+        </div>
+      </div>`;
+    }
+    html+=`<div class="step" style="animation:fin .3s ease ${i*.08}s both">
+      <div class="step-ph"><span class="ptag p-${s.phase}">${s.phase}</span></div>
+      <div class="step-con">
+        ${s.thought?`<div class="sth">${s.thought}</div>`:''}
+        ${tb}
+      </div>
+    </div>`;
+  });
+  body.innerHTML=html;
+}
+
+// ── WATCHLIST ────────────────────────────────────────────────────────────────
+async function addWatch(q){
+  try{
+    const r=await fetch('/api/watchlist/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q})}).then(r=>r.json());
+    alert(r.message||'Added to watchlist');
+  }catch(e){alert('Backend offline');}
+}
+
+async function watchCurrentTarget(){
+  if(!curQ)return;
+  await addWatch(curQ);
+}
+
+async function loadWatchlistPage(){
+  try{
+    const [wl,al]=await Promise.all([fetch('/api/watchlist').then(r=>r.json()),fetch('/api/alerts').then(r=>r.json())]);
+    const wlEl=document.getElementById('wl-list');
+    const alEl=document.getElementById('alerts-list');
+    if(!wl.length){wlEl.innerHTML='<div class="empty-wl">No targets being watched.<br>Search for a target and click 👁 WATCH.</div>';}
+    else{wlEl.innerHTML=wl.map(w=>`
+      <div class="wcard">
+        <div class="wcard-icon">👁</div>
+        <div class="wcard-info">
+          <div class="wcard-q">${w.query.toUpperCase()}</div>
+          <div class="wcard-meta">Added ${new Date(w.added_at).toLocaleDateString()} · Last checked ${w.last_checked?new Date(w.last_checked).toLocaleTimeString():'-'}</div>
+        </div>
+        <div class="wcard-count">${w.last_count||0}</div>
+        <button class="wdel" onclick="removeWatch('${w.id}')">REMOVE</button>
+      </div>`).join('');}
+    const unread=al.filter(a=>!a.read);
+    if(!al.length){alEl.innerHTML='<div class="empty-wl">No alerts yet.<br>Alerts appear when new profiles match a watched target.</div>';}
+    else{alEl.innerHTML=al.slice().reverse().map(a=>`
+      <div class="alert-card ${a.read?'read':''}">
+        <div class="alert-type">⚠ ${a.type}</div>
+        <div class="alert-msg">${a.message}</div>
+        <div class="alert-time">${new Date(a.timestamp).toLocaleString()}</div>
+        ${!a.read?`<button class="alert-read-btn" onclick="markRead('${a.id}')">MARK READ</button>`:''}
+      </div>`).join('');}
+  }catch(e){}
+}
+
+async function removeWatch(id){
+  await fetch('/api/watchlist/remove/'+id,{method:'DELETE'});
+  loadWatchlistPage();
+}
+async function markRead(id){
+  await fetch('/api/alerts/read/'+id,{method:'POST'});
+  loadWatchlistPage();checkAlerts();
+}
+async function clearAlerts(){
+  await fetch('/api/alerts/clear',{method:'DELETE'});
+  loadWatchlistPage();checkAlerts();
+}
+async function checkAlerts(){
+  try{
+    const r=await fetch('/api/alerts/unread').then(r=>r.json());
+    const dot=document.getElementById('alert-dot');
+    dot.style.display=r.count>0?'block':'none';
+  }catch(e){}
+}
+
+// ── Mini graph ────────────────────────────────────────────────────────────────
+function buildMini(M,E){
+  const el=document.getElementById('dgsvg');if(!el)return;
+  const W=el.clientWidth||290,H=220;
+  d3.select('#dgsvg').selectAll('*').remove();
+  if(!E.length){d3.select('#dgsvg').append('text').attr('x',W/2).attr('y',H/2).attr('text-anchor','middle').attr('fill','var(--text3)').attr('font-family','Share Tech Mono').attr('font-size',11).text('Single profile');return;}
+  const sv=d3.select('#dgsvg'),g=sv.append('g');
+  const sim=d3.forceSimulation(M).force('link',d3.forceLink(E).id(d=>d.id).distance(58).strength(.9)).force('charge',d3.forceManyBody().strength(-95)).force('center',d3.forceCenter(W/2,H/2));
+  const lk=g.append('g').selectAll('line').data(E).join('line').attr('stroke','var(--cyan)').attr('stroke-width',d=>1+d.confidence*3).attr('stroke-opacity',.6);
+  const nd=g.append('g').selectAll('g').data(M).join('g').call(d3.drag().on('start',(e,d)=>{if(!e.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y;}).on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y;}).on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=null;d.fy=null;}));
+  nd.append('circle').attr('r',15).attr('fill',d=>(PC[d.platform]?.c||'#888')+'33').attr('stroke',d=>PC[d.platform]?.c||'#888').attr('stroke-width',2);
+  nd.append('text').attr('dy',4).attr('text-anchor','middle').attr('fill','#dde6f0').attr('font-size','9').attr('font-family','Share Tech Mono').text(d=>d.username.slice(0,9));
+  nd.append('text').attr('dy',26).attr('text-anchor','middle').attr('fill','var(--text3)').attr('font-size','8').attr('font-family','Share Tech Mono').text(d=>d.platform);
+  sim.on('tick',()=>{lk.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);nd.attr('transform',d=>`translate(${d.x},${d.y})`);});
+}
+
+// ── Main graph ────────────────────────────────────────────────────────────────
+function buildGraph(data){
+  const el=document.getElementById('mg');const W=el.clientWidth||900,H=el.clientHeight||560;
+  d3.select('#mg').selectAll('*').remove();
+  const rn=data.nodes.filter(n=>n.true_id<=10);
+  const ri=new Set(rn.map(n=>n.id));
+  const re=data.edges.filter(e=>ri.has(e.source)&&ri.has(e.target));
+  const pal=d3.schemeTableau10;
+  const tids=[...new Set(rn.map(n=>n.true_id))].sort((a,b)=>a-b);
+  const cm={};tids.forEach((t,i)=>cm[t]=pal[i%pal.length]);
+  const tm={};rn.forEach(n=>tm[n.id]=n.true_id);
+  const sv=d3.select('#mg'),g=sv.append('g');
+  gzoom=d3.zoom().scaleExtent([.15,5]).on('zoom',e=>g.attr('transform',e.transform));
+  sv.call(gzoom);
+  const sim=d3.forceSimulation(rn).force('link',d3.forceLink(re).id(d=>d.id).distance(90).strength(.8)).force('charge',d3.forceManyBody().strength(-240)).force('center',d3.forceCenter(W/2,H/2)).force('collision',d3.forceCollide(30));
+  const lk=g.append('g').selectAll('line').data(re).join('line').attr('stroke',d=>tm[d.source.id||d.source]===tm[d.target.id||d.target]?'#00ff9d':'#ff2d55').attr('stroke-width',d=>1+d.confidence*3).attr('stroke-opacity',.65);
+  const nd=g.append('g').selectAll('g').data(rn).join('g').attr('cursor','grab').call(d3.drag().on('start',(e,d)=>{if(!e.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y;}).on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y;}).on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=null;d.fy=null;}));
+  nd.append('circle').attr('r',d=>10+d.degree*3).attr('fill',d=>cm[d.true_id]||'#888').attr('stroke','#02040a').attr('stroke-width',2).attr('fill-opacity',.88);
+  nd.append('circle').attr('r',d=>13+d.degree*3).attr('fill','none').attr('stroke',d=>PC[d.platform]?.c||'#555').attr('stroke-width',1.5).attr('stroke-dasharray','3,2').attr('stroke-opacity',.5);
+  nd.append('text').attr('dy',d=>18+d.degree*3).attr('text-anchor','middle').attr('fill','#6b8aaa').attr('font-size','9').attr('font-family','Share Tech Mono').text(d=>d.username.length>13?d.username.slice(0,11)+'…':d.username);
+  const tip=document.getElementById('tip');
+  nd.on('mousemove',(e,d)=>{tip.style.display='block';tip.style.left=(e.clientX+13)+'px';tip.style.top=(e.clientY-9)+'px';document.getElementById('tt-t').textContent=d.username;document.getElementById('tt-b').innerHTML=`<div class="tr2"><span class="tk2">Platform</span><span>${d.platform}</span></div><div class="tr2"><span class="tk2">Location</span><span>${d.location||'—'}</span></div><div class="tr2"><span class="tk2">Risk</span><span style="color:${RC[d.risk]}">${d.risk}</span></div><div class="tr2"><span class="tk2">Links</span><span>${d.degree}</span></div>`;}).on('mouseleave',()=>{tip.style.display='none';}).on('click',(e,d)=>{openDos(d.cluster,d.username);});
+  sim.on('tick',()=>{lk.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);nd.attr('transform',d=>`translate(${d.x},${d.y})`);});
+}
+
+function gZI(){d3.select('#mg').transition().call(gzoom.scaleBy,1.4);}
+function gZO(){d3.select('#mg').transition().call(gzoom.scaleBy,.7);}
+function gZR(){d3.select('#mg').transition().call(gzoom.transform,d3.zoomIdentity);}
+function cc(c){return c>=.9?'var(--green)':c>=.75?'var(--cyan)':c>=.5?'var(--yellow)':'var(--red)';}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDos();if(e.key==='/'&&document.activeElement.id!=='si'){e.preventDefault();document.getElementById('si').focus();}});
+document.getElementById('inv-home').style.cssText='display:flex;flex-direction:column;align-items:center;';
+init();
+</script>
+</body>
+</html>
